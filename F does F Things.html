@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F does F Things</title>
+<meta name="claude:search" content="A minimal black page with a large red push button, a short text box, the line &quot;F does F Things&quot; and a shared flip-clock counter beside it. Visitors type a message of up to 18 characters and press the button; the shared count goes up by one and the latest message scrolls across a red LED dot-matrix ticker. White sans serif type on black; a click counter with a scrolling marquee.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: blunt, playful, minimal
+   IDEA: a desk tally with a big red arcade button and a shop-window LED ticker
+   PICTURE: the red button, the flip-clock counter, the dot-matrix ticker
+   COLOUR and TYPE: black ground, white Inter, one red
+   LAYOUT: everything centred, button and message box above the line, ticker below */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#9a9a9a;--red:#e10600;--card:#1b1b1b;--card2:#141414}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;
+  display:grid;place-items:center;min-height:100vh;padding:32px 16px}
+main{display:flex;flex-direction:column;align-items:center;gap:clamp(32px,5vh,56px);width:min(100%,820px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.ctrl{display:flex;flex-direction:column;align-items:center;gap:36px;width:100%}
+.btn{width:clamp(140px,26vw,200px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;position:relative;
+  background:radial-gradient(circle at 38% 30%,#ff6a5c 0,#ff2a1a 22%,var(--red) 55%,#8f0400 100%);
+  box-shadow:0 14px 0 #6b0300,0 22px 40px rgba(255,0,0,.25),inset 0 -8px 18px rgba(0,0,0,.35);
+  transition:transform .08s ease,box-shadow .08s ease,filter .2s;-webkit-tap-highlight-color:transparent}
+.btn::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:6px solid #2a2a2a;z-index:-1;
+  box-shadow:inset 0 4px 10px rgba(0,0,0,.8)}
+.btn:active:not([aria-disabled=true]),.btn.down{transform:translateY(10px);box-shadow:0 4px 0 #6b0300,0 8px 18px rgba(255,0,0,.2),inset 0 -6px 14px rgba(0,0,0,.4)}
+.btn[aria-disabled=true]{filter:saturate(.35) brightness(.6);cursor:not-allowed}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:22px}
+.wrap{position:relative;padding:14px}
+.field{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(100%,360px)}
+.field label{font-size:14px;color:var(--mute)}
+.box{position:relative;width:100%}
+#msg{width:100%;height:52px;padding:0 64px 0 16px;border-radius:10px;border:2px solid #333;background:#0d0d0d;color:#fff;
+  font:600 18px Inter,"Helvetica Neue",Arial,sans-serif;text-align:center;outline:none;transition:border-color .15s}
+#msg:focus{border-color:#fff}
+#msg.need{border-color:var(--red);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#left{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;pointer-events:none}
+#hint{font-size:14px;color:var(--mute);min-height:20px;text-align:center}
+#hint.err{color:#ff5a4d}
+</style>
+<div class="ctrl">
+  <div class="wrap"><button class="btn" id="btn" aria-label="Add one" aria-disabled="true"></button></div>
+  <div class="field">
+    <label for="msg">Your message (required)</label>
+    <div class="box">
+      <input id="msg" type="text" maxlength="18" required autocomplete="off" placeholder="Type, then press" aria-describedby="hint">
+      <span id="left">18</span>
+    </div>
+    <div id="hint" role="status">Connecting…</div>
+  </div>
+</div>
+
+<style>
+.line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(16px,3vw,32px);text-align:center}
+h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.clock{display:flex;gap:clamp(4px,.8vw,8px);perspective:600px}
+.d{--h:clamp(56px,9vw,96px);position:relative;width:calc(var(--h)*.68);height:var(--h);border-radius:8px;
+  font:800 calc(var(--h)*.78)/var(--h) Inter,"Helvetica Neue",Arial,sans-serif;color:#fff;font-variant-numeric:tabular-nums;
+  box-shadow:0 6px 14px rgba(0,0,0,.6)}
+.h{position:absolute;left:0;right:0;height:50%;overflow:hidden;text-align:center;backface-visibility:hidden}
+.h span{display:block;height:var(--h)}
+.t{top:0;background:var(--card);border-radius:8px 8px 0 0}
+.b{bottom:0;background:var(--card2);border-radius:0 0 8px 8px}
+.b span{transform:translateY(-50%)}
+.ft{transform-origin:bottom;z-index:2}
+.fb{transform-origin:top;z-index:2;transform:rotateX(90deg)}
+.d::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#000;z-index:3}
+.d.go .ft{animation:ft .25s ease-in forwards}
+.d.go .fb{animation:fb .25s .25s ease-out forwards}
+@keyframes ft{to{transform:rotateX(-90deg)}}
+@keyframes fb{to{transform:rotateX(0)}}
+</style>
+<div class="line">
+  <h1>F does F Things</h1>
+  <div class="clock" id="clock" role="status" aria-live="polite" aria-label="Count: 0"></div>
+</div>
+
+<style>
+.led{width:100%;padding:10px;border-radius:12px;background:#0a0a0a;border:2px solid #222;
+  box-shadow:inset 0 0 24px rgba(0,0,0,.9),0 0 0 6px #111}
+.fig{position:relative;height:clamp(64px,11vw,96px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<div class="led" aria-hidden="false">
+  <div class="fig"><canvas id="led"></canvas></div>
+  <p class="sr" id="ledText" aria-live="polite"></p>
+</div>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const clock=$('clock'),btn=$('btn'),msg=$('msg'),left=$('left'),hint=$('hint'),cv=$('led'),ledText=$('ledText');
+const MIN=4;
+let total=0,ready=false,db=null,myId=null,myDoc=null;
+const KEEP=40,MAXT=60; // messages kept per person, messages shown on the ticker
+let mine={count:0,msg:'',at:0,msgs:[]},others=[],writing=false,dirty=false;
+
+/* ---------- flip clock ---------- */
+const pad=v=>String(v).padStart(MIN,'0');
+const cell=c=>`<div class="d" data-v="${c}"><div class="h t"><span>${c}</span></div><div class="h b"><span>${c}</span></div><div class="h t ft"><span>${c}</span></div><div class="h b fb"><span>${c}</span></div></div>`;
+const render=n=>{clock.innerHTML=pad(n).split('').map(cell).join('')};
+const flip=(d,next)=>{
+  const prev=d.dataset.v;if(prev===next)return;
+  const [t,b,ft,fb]=d.querySelectorAll('.h span');
+  d.classList.remove('go');void d.offsetWidth;
+  t.textContent=next;b.textContent=prev;ft.textContent=prev;fb.textContent=next;
+  d.dataset.v=next;d.classList.add('go');
+  clearTimeout(d._t);d._t=setTimeout(()=>{b.textContent=next;ft.textContent=next;d.classList.remove('go')},520);
+};
+const show=n=>{
+  if(n===total&&clock.children.length)return;
+  total=n;const s=pad(n);
+  if(s.length!==clock.children.length)render(n);else [...clock.children].forEach((d,i)=>flip(d,s[i]));
+  clock.setAttribute('aria-label','Count: '+n);
+};
+render(0);
+
+/* ---------- LED ticker: 5x7 dot-matrix font, column bytes, bit 0 = top ---------- */
+const F='0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649562050 0000070000 001C224100 0041221C00 2A1C7F1C2A 08083E0808 0050300000 0808080808 0060600000 2010080402 3E5149453E 00427F4000 4261514946 2141454B31 1814127F10 2745454539 3C4A494930 0171090503 3649494936 064949291E 0036360000 0056360000 0814224100 1414141414 0041221408 0201510906 324979413E 7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543 007F414100 0204081020 0041417F00 0402010204 4040404040 0001020400 2054545478 7F48444438 3844444420 384444487F 3854545418 087E090102 0C5252523E 7F08040478 00447D4000 2040443D00 7F10284400 00417F4000 7C04180478 7C08040478 3844444438 7C14141408 081414187C 7C08040408 4854545420 043F444020 3C4040207C 1C2040201C 3C4030403C 4428102844 0C5050503C 4464544C44 0008364100 00007F0000 0041360800 0804081008'
+  .split(' ');
+const ROWS=9; // 7 dot rows + 1 blank row above and below
+const glyphCache={};
+const scratch=document.createElement('canvas');const sc=scratch.getContext('2d',{willReadFrequently:true});
+const toCols=bytes=>{
+  let c=bytes.map(b=>{const col=[false];for(let y=0;y<7;y++)col.push(!!(b>>y&1));col.push(false);return col});
+  while(c.length>1&&!c[0].some(Boolean))c.shift();          // trim for proportional spacing
+  while(c.length>1&&!c[c.length-1].some(Boolean))c.pop();
+  return c;
+};
+const glyph=ch=>{
+  if(glyphCache[ch])return glyphCache[ch];
+  const k=ch.charCodeAt(0);let g;
+  if(ch===' ')g=[0,0,0].map(()=>new Array(ROWS).fill(false));
+  else if(ch==='◆')g=toCols([0x08,0x1C,0x3E,0x1C,0x08]);
+  else if(k>32&&k<127){const h=F[k-32];g=toCols([0,2,4,6,8].map(i=>parseInt(h.slice(i,i+2),16)))}
+  else{
+    const plain=ch.normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if(plain&&plain!==ch&&plain.charCodeAt(0)<127)g=glyph(plain[0]);
+    else{ // anything else: draw it small and sample it onto the dots
+      scratch.width=9;scratch.height=7;sc.clearRect(0,0,9,7);sc.fillStyle='#fff';sc.font='700 8px sans-serif';sc.textBaseline='middle';
+      sc.fillText(ch,0,4);const px=sc.getImageData(0,0,9,7).data;const raw=[];
+      for(let x=0;x<9;x++){let b=0;for(let y=0;y<7;y++)if(px[(y*9+x)*4+3]>120)b|=1<<y;raw.push(b)}
+      g=toCols(raw);
+    }
+  }
+  return glyphCache[ch]=g;
+};
+let bits=[],cols=0,visCols=60,off=0,last=0,tickerKey='',lead=60,firstMsg='';
+const blank=()=>new Array(ROWS).fill(false);
+const build=list=>{
+  const key=list.join('\u0001');if(key===tickerKey&&cols)return;
+  tickerKey=key;firstMsg=list[0]||'';
+  ledText.textContent='Ticker: '+list.join(' · ');
+  const text=list.join('   ◆   ');
+  lead=visCols;bits=[];
+  for(let i=0;i<lead;i++)bits.push(blank());           // scroll in from the right edge
+  for(const ch of Array.from(text)){for(const c of glyph(ch))bits.push(c);bits.push(blank())} // 1 dot between letters
+  cols=bits.length;off=0;
+  firstW=Array.from(firstMsg).reduce((s,ch)=>s+glyph(ch).length+1,0)-1;
+  if(still)paint();
+};
+let firstW=0;
+let lastList=['PRESS THE BUTTON'];
+const ctx=cv.getContext('2d');let W=0,H=0,pitch=4,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const size=()=>{
+  const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  pitch=H/ROWS;const v=Math.floor(W/pitch);
+  if(v>0&&v!==visCols){visCols=v;tickerKey='';build(lastList)}
+  paint();
+};
+const paint=()=>{
+  ctx.clearRect(0,0,W,H);
+  const r=pitch*.38,ox=(W-visCols*pitch)/2;
+  // reduced motion: show the newest message centred instead of scrolling
+  const start=still?lead+Math.round((firstW-visCols)/2):Math.floor(off);
+  for(let c=0;c<visCols;c++){
+    let src=start+c;src=still?src:((src%cols)+cols)%cols;
+    const col=src>=0&&src<cols?bits[src]:null;
+    for(let y=0;y<ROWS;y++){
+      const on=col&&col[y];
+      ctx.fillStyle=on?'#ff2a1a':'#2a0705';
+      ctx.beginPath();ctx.arc(ox+c*pitch+pitch/2,y*pitch+pitch/2,r,0,6.2832);ctx.fill();
+    }
+  }
+};
+const loop=t=>{
+  if(!still&&cols){const dt=Math.min(t-last,100);off=(off+dt*0.012)%cols;paint()}
+  last=t;requestAnimationFrame(loop);
+};
+const ro=new ResizeObserver(size);ro.observe(cv);
+build(lastList);
+requestAnimationFrame(t=>{last=t;loop(t)});
+
+/* ---------- input ---------- */
+const sync=()=>{
+  const v=msg.value.trim();left.textContent=18-msg.value.length;
+  btn.setAttribute('aria-disabled',String(!ready||!v));
+  if(v)msg.classList.remove('need');
+};
+msg.addEventListener('input',sync);
+msg.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();press()}});
+
+/* ---------- shared state ---------- */
+const recompute=()=>{
+  const all=[...others,mine];
+  show(all.reduce((s,d)=>s+(d.count|0),0));
+  // every message from everyone, newest first
+  const msgs=all.flatMap(d=>d.msgs).filter(m=>m.m).sort((a,b)=>b.at-a.at).slice(0,MAXT).map(m=>m.m);
+  if(msgs.length){lastList=msgs;build(msgs)}
+};
+const save=async()=>{
+  if(writing){dirty=true;return}
+  writing=true;
+  try{await myDoc.set({count:mine.count,msg:mine.msg,at:mine.at,msgs:mine.msgs})}
+  catch(e){hint.textContent='Could not save your press. Try again.';hint.className='err'}
+  writing=false;
+  if(dirty){dirty=false;save()}
+};
+function press(){
+  const v=msg.value.trim();
+  if(!ready){return}
+  if(!v){msg.classList.remove('need');void msg.offsetWidth;msg.classList.add('need');hint.textContent='Write a message first (max 18 characters).';hint.className='err';msg.focus();return}
+  btn.classList.add('down');setTimeout(()=>btn.classList.remove('down'),90);
+  const m=v.slice(0,18),at=Date.now();
+  mine={count:mine.count+1,msg:m,at,msgs:[...mine.msgs,{m,at}].slice(-KEEP)};
+  msg.value='';sync();hint.textContent='Counted. Write another message to press again.';hint.className='';
+  recompute();save();
+}
+btn.addEventListener('click',press);
+
+(async()=>{
+  const timer=setTimeout(()=>{if(!ready){hint.textContent='Still connecting to the shared counter…'}},10000);
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u){clearTimeout(timer);hint.textContent='Sign in to claude.ai to press the shared button.';hint.className='err';return}
+    db=d;myId=await u.id();myDoc=db.doc('presses/'+myId);
+    db.collection('presses').onSnapshot(snap=>{
+      const list=[];let me=null;
+      for(const s of snap.docs){
+        const x=s.data()||{};
+        const row={count:Math.max(0,Number(x.count)|0),msg:typeof x.msg==='string'?x.msg.slice(0,18):'',at:Number(x.at)||0};
+        row.msgs=Array.isArray(x.msgs)?x.msgs.filter(o=>o&&typeof o.m==='string').map(o=>({m:o.m.slice(0,18),at:Number(o.at)||0})).slice(-KEEP)
+          :(row.msg?[{m:row.msg,at:row.at}]:[]);
+        if(s.id===myId)me=row;else list.push(row);
+      }
+      others=list;
+      if(me&&me.count>mine.count)mine=me;
+      if(!ready&&!(snap.metadata&&snap.metadata.fromCache)){
+        ready=true;clearTimeout(timer);hint.textContent='Type a message, then press the button.';hint.className='';sync();
+      }
+      recompute();
+    },err=>{clearTimeout(timer);hint.textContent='Could not reach the shared counter.';hint.className='err'});
+  }catch(e){clearTimeout(timer);hint.textContent='Could not reach the shared counter.';hint.className='err'}
+})();
+}
+</script>
+</body>
+</html>
